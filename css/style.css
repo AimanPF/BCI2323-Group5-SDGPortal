@@ -1,0 +1,18 @@
+/* External Custom Stylesheet for BCI2323 Group 5 Project */
+body {
+    background-color: #f8f9fa;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+.hero-sdg {
+    background: linear-gradient(135deg, #198754 0%, #0f5132 100%);
+    color: #ffffff;
+    border-radius: 12px;
+    padding: 3rem 2rem;
+}
+
+.card {
+    border-radius: 10px;
+    border: none;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+}
