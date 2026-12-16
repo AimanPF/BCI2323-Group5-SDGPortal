@@ -1,74 +1,198 @@
 <?php
-require_once '../includes/auth_check.php';
 require_once '../includes/db_connect.php';
-requireLogin();
+require_once '../includes/auth_check.php'; // Ensures user is logged in
 
 $user_id = $_SESSION['user_id'];
-$msg = "";
-$err = "";
+$success_msg = '';
+$error_msg = '';
 
-// UPDATE Profile
-if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['update_profile'])) {
+// Fetch current user details (Read)
+$stmt = $pdo->prepare("SELECT user_id, full_name, email, role, created_at FROM users WHERE user_id = ?");
+$stmt->execute([$user_id]);
+$user = $stmt->fetch(PDO::FETCH_ASSOC);
+
+if (!$user) {
+    session_destroy();
+    header("Location: /Group5/login.php");
+    exit();
+}
+
+// Preserve form values on validation error
+$full_name = $user['full_name'];
+$email = $user['email'];
+
+// Handle Profile Update (Update)
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_profile'])) {
     $full_name = trim($_POST['full_name'] ?? '');
-    $phone = trim($_POST['phone'] ?? '');
-    if (empty($full_name)) {
-        $err = "Full name cannot be empty.";
+    $email = trim($_POST['email'] ?? '');
+    $new_password = $_POST['new_password'] ?? '';
+    $confirm_password = $_POST['confirm_password'] ?? '';
+
+    // Server-side validation
+    if (empty($full_name) || empty($email)) {
+        $error_msg = "Full name and email address are required.";
+    } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        $error_msg = "Please enter a valid email address.";
+    } elseif (!empty($new_password) && strlen($new_password) < 6) {
+        $error_msg = "New password must be at least 6 characters long.";
+    } elseif ($new_password !== $confirm_password) {
+        $error_msg = "New password and confirmation password do not match.";
     } else {
-        $stmt = $pdo->prepare("UPDATE users SET full_name = ?, phone = ? WHERE user_id = ?");
-        if ($stmt->execute([$full_name, $phone, $user_id])) {
+        // Check if email is already taken by another user
+        $checkStmt = $pdo->prepare("SELECT user_id FROM users WHERE email = ? AND user_id != ?");
+        $checkStmt->execute([$email, $user_id]);
+
+        if ($checkStmt->fetch()) {
+            $error_msg = "That email address is already registered to another account.";
+        } else {
+            if (!empty($new_password)) {
+                $hashed = password_hash($new_password, PASSWORD_DEFAULT);
+                $updateStmt = $pdo->prepare("UPDATE users SET full_name = ?, email = ?, password_hash = ? WHERE user_id = ?");
+                $updateStmt->execute([$full_name, $email, $hashed, $user_id]);
+            } else {
+                $updateStmt = $pdo->prepare("UPDATE users SET full_name = ?, email = ? WHERE user_id = ?");
+                $updateStmt->execute([$full_name, $email, $user_id]);
+            }
+
+            // Update session display name
             $_SESSION['full_name'] = $full_name;
-            $msg = "Profile updated successfully.";
+            $user['full_name'] = $full_name;
+            $user['email'] = $email;
+            $success_msg = "Your profile has been updated successfully!";
         }
     }
 }
 
-// DELETE Account
-if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['delete_account'])) {
-    $stmt = $pdo->prepare("DELETE FROM users WHERE user_id = ?");
-    if ($stmt->execute([$user_id])) {
+// Handle Account Self-Deletion (Delete)
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_account'])) {
+    // Prevent deleting the primary seeded admin account by accident
+    if ($user['email'] === 'admin@sdgportal.org') {
+        $error_msg = "The primary system administrator account cannot be deleted.";
+    } else {
+        $delStmt = $pdo->prepare("DELETE FROM users WHERE user_id = ?");
+        $delStmt->execute([$user_id]);
+
+        session_unset();
         session_destroy();
-        header("Location: ../register.php?success=Your account has been deleted.");
+        header("Location: /Group5/register.php?deleted=1");
         exit();
     }
 }
-
-// READ Profile
-$stmt = $pdo->prepare("SELECT full_name, email, role, phone, created_at FROM users WHERE user_id = ?");
-$stmt->execute([$user_id]);
-$user = $stmt->fetch();
 
 include '../includes/header.php';
 ?>
 
 <div class="row justify-content-center">
-    <div class="col-md-7">
-        <div class="card p-4">
-            <h3 class="fw-bold text-success mb-3">My Profile</h3>
-            <?php if ($msg): ?><div class="alert alert-success"><?php echo htmlspecialchars($msg); ?></div><?php endif; ?>
-            <?php if ($err): ?><div class="alert alert-danger"><?php echo htmlspecialchars($err); ?></div><?php endif; ?>
+    <div class="col-lg-8">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+                <h3 class="fw-bold text-success mb-1">My Account Profile</h3>
+                <p class="text-muted mb-0">Manage your personal details, password, and account settings.</p>
+            </div>
+            <span class="badge bg-success text-uppercase px-3 py-2">Role: <?php echo htmlspecialchars($user['role']); ?></span>
+        </div>
 
-            <form method="POST">
-                <div class="mb-3">
-                    <label class="form-label">Full Name</label>
-                    <input type="text" name="full_name" class="form-control" value="<?php echo htmlspecialchars($user['full_name']); ?>" required>
-                </div>
-                <div class="mb-3">
-                    <label class="form-label">Email (Read-Only)</label>
-                    <input type="email" class="form-control" value="<?php echo htmlspecialchars($user['email']); ?>" disabled>
-                </div>
-                <div class="mb-3">
-                    <label class="form-label">Phone Number</label>
-                    <input type="text" name="phone" class="form-control" value="<?php echo htmlspecialchars($user['phone'] ?? ''); ?>">
-                </div>
-                <button type="submit" name="update_profile" class="btn btn-success">Update Profile</button>
-            </form>
+        <?php if ($success_msg): ?>
+            <div class="alert alert-success alert-dismissible fade show" role="alert">
+                <?php echo htmlspecialchars($success_msg); ?>
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        <?php endif; ?>
 
-            <hr class="my-4">
-            <form method="POST" onsubmit="return confirm('Are you sure you want to permanently delete your account? Click Cancel to keep your account.');">
-                <button type="submit" name="delete_account" class="btn btn-outline-danger btn-sm">Delete My Account</button>
-            </form>
+        <?php if ($error_msg): ?>
+            <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                <?php echo htmlspecialchars($error_msg); ?>
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        <?php endif; ?>
+
+        <!-- Update Profile Card -->
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-white fw-bold text-success">
+                Update Profile Details
+            </div>
+            <div class="card-body">
+                <form method="POST" action="profile.php" id="profileForm" novalidate>
+                    <div class="mb-3">
+                        <label for="full_name" class="form-label fw-semibold">Full Name <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="full_name" name="full_name"
+                               value="<?php echo htmlspecialchars($full_name); ?>" required>
+                        <div class="invalid-feedback">Please enter your full name.</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="email" class="form-label fw-semibold">Email Address <span class="text-danger">*</span></label>
+                        <input type="email" class="form-control" id="email" name="email"
+                               value="<?php echo htmlspecialchars($email); ?>" required>
+                        <div class="invalid-feedback">Please enter a valid email address.</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label text-muted small">Member Since</label>
+                        <input type="text" class="form-control bg-light" value="<?php echo htmlspecialchars($user['created_at']); ?>" readonly>
+                    </div>
+
+                    <hr class="my-4">
+                    <h6 class="fw-bold text-secondary mb-3">Change Password <small class="text-muted fw-normal">(Leave blank to keep current password)</small></h6>
+
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6">
+                            <label for="new_password" class="form-label">New Password</label>
+                            <input type="password" class="form-control" id="new_password" name="new_password" minlength="6" placeholder="Min. 6 characters">
+                            <div class="invalid-feedback">Password must be at least 6 characters.</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="confirm_password" class="form-label">Confirm New Password</label>
+                            <input type="password" class="form-control" id="confirm_password" name="confirm_password" placeholder="Re-enter new password">
+                            <div class="invalid-feedback">Passwords do not match.</div>
+                        </div>
+                    </div>
+
+                    <button type="submit" name="update_profile" class="btn btn-success px-4">
+                        Save Changes
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Delete Account Card -->
+        <div class="card border-danger shadow-sm">
+            <div class="card-header bg-danger text-white fw-bold">
+                Danger Zone: Delete Account
+            </div>
+            <div class="card-body d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+                <div>
+                    <h6 class="fw-bold mb-1">Permanently Delete My Account</h6>
+                    <p class="text-muted small mb-0">Once deleted, your profile and session access cannot be recovered.</p>
+                </div>
+                <form method="POST" action="profile.php" onsubmit="return confirm('Are you sure you want to permanently delete your account? This action cannot be undone.');">
+                    <button type="submit" name="delete_account" class="btn btn-outline-danger">
+                        Delete Account
+                    </button>
+                </form>
+            </div>
         </div>
     </div>
 </div>
+
+<!-- Client-Side JavaScript Validation -->
+<script>
+document.getElementById('profileForm').addEventListener('submit', function (e) {
+    const form = this;
+    const newPass = document.getElementById('new_password');
+    const confirmPass = document.getElementById('confirm_password');
+
+    confirmPass.setCustomValidity('');
+    if (newPass.value !== confirmPass.value) {
+        confirmPass.setCustomValidity('Passwords do not match');
+    }
+
+    if (!form.checkValidity()) {
+        e.preventDefault();
+        e.stopPropagation();
+    }
+    form.classList.add('was-validated');
+});
+</script>
 
 <?php include '../includes/footer.php'; ?>
