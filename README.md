@@ -8,5 +8,5 @@
 5. Push this `Group5` folder to your main GitHub repository, then have Member 2 and Member 3 **fork** it and submit Pull Requests for their modules.
 
 ## Demo Login Credentials
-- **Admin:** `admin@sdgportal.org` | Password: `Password123!`
-- **User:** `user@sdgportal.org` | Password: `Password123!`
+- **Admin:** `admin@sdgportal.org` | Password: `password`
+- **User:** `user@sdgportal.org` | Password: `password`
