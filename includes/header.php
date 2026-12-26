@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
@@ -27,8 +27,10 @@ if (session_status() === PHP_SESSION_NONE) {
                 <li class="nav-item"><a class="nav-link" href="/Group5/api/dropoff_map.php">Drop-Off Map</a></li>
                 <?php if (isset($_SESSION['user_id'])): ?>
                     <li class="nav-item"><a class="nav-link" href="/Group5/user/profile.php">My Profile</a></li>
+                    <li class="nav-item"><a class="nav-link" href="/Group5/user/my_requests.php">My Requests</a></li>
                     <?php if ($_SESSION['role'] === 'admin'): ?>
                         <li class="nav-item"><a class="nav-link fw-semibold text-warning" href="/Group5/admin/manage_users.php">Manage Users</a></li>
+                        <li class="nav-item"><a class="nav-link fw-semibold text-warning" href="/Group5/admin/manage_requests.php">Manage Requests</a></li>
                     <?php endif; ?>
                 <?php endif; ?>
             </ul>
@@ -45,3 +47,4 @@ if (session_status() === PHP_SESSION_NONE) {
     </div>
 </nav>
 <main class="container my-4 flex-grow-1">
+
