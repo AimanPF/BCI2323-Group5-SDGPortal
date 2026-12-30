@@ -25,6 +25,7 @@ if (session_status() === PHP_SESSION_NONE) {
             <ul class="navbar-nav me-auto">
                 <li class="nav-item"><a class="nav-link" href="/Group5/index.php">Home & SDG</a></li>
                 <li class="nav-item"><a class="nav-link" href="/Group5/api/dropoff_map.php">Drop-Off Map</a></li>
+                <li class="nav-item"><a class="nav-link" href="/Group5/inventory/index.php">Inventory</a></li>
                 <?php if (isset($_SESSION['user_id'])): ?>
                     <li class="nav-item"><a class="nav-link" href="/Group5/user/profile.php">My Profile</a></li>
                     <li class="nav-item"><a class="nav-link" href="/Group5/user/my_requests.php">My Requests</a></li>
