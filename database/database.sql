@@ -18,7 +18,7 @@ CREATE TABLE IF NOT EXISTS users (
 -- 2. Donation Items Table (Member 2)
 CREATE TABLE IF NOT EXISTS donation_items (
     id INT(11) NOT NULL AUTO_INCREMENT PRIMARY KEY,
-    user_id INT(11) NOT NULL,
+    user_id INT(11) NULL DEFAULT NULL,
     item_name VARCHAR(120) NOT NULL,
     category ENUM('Food', 'Hygiene', 'Clothing', 'Medical', 'Other') NOT NULL,
     quantity INT(11) NOT NULL DEFAULT 1,
