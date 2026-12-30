@@ -17,15 +17,20 @@ CREATE TABLE IF NOT EXISTS users (
 
 -- 2. Donation Items Table (Member 2)
 CREATE TABLE IF NOT EXISTS donation_items (
-    item_id INT AUTO_INCREMENT PRIMARY KEY,
-    user_id INT NOT NULL,
+    id INT(11) NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    user_id INT(11) NOT NULL,
     item_name VARCHAR(120) NOT NULL,
     category ENUM('Food', 'Hygiene', 'Clothing', 'Medical', 'Other') NOT NULL,
-    quantity INT NOT NULL DEFAULT 1,
+    quantity INT(11) NOT NULL DEFAULT 1,
+    unit VARCHAR(50) NOT NULL DEFAULT 'unit',
     location VARCHAR(150) NOT NULL,
     status ENUM('Available', 'Reserved', 'Distributed') NOT NULL DEFAULT 'Available',
-    description TEXT,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    donor_name VARCHAR(120) NULL DEFAULT NULL,
+    pickup_location VARCHAR(150) NULL DEFAULT NULL,
+    notes TEXT NULL,
+    description TEXT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
 );
 
@@ -40,7 +45,7 @@ CREATE TABLE IF NOT EXISTS assistance_requests (
     notes TEXT,
     requested_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE,
-    FOREIGN KEY (item_id) REFERENCES donation_items(item_id) ON DELETE CASCADE
+    FOREIGN KEY (item_id) REFERENCES donation_items(id) ON DELETE CASCADE
 );
 
 -- Default Demo Accounts (Password for both: Password123!)

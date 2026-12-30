@@ -3,12 +3,13 @@ declare(strict_types=1);
 
 // Database settings (update according to your hosting credentials)
 define('DB_HOST', 'localhost');
-define('DB_NAME', 'donation_system');
+define('DB_NAME', 'bci2323_group5_sdg');
 define('DB_USER', 'root');
 define('DB_PASS', '');
 
 // OpenWeatherMap API settings (prefer environment variables in production)
-define('WEATHER_API_KEY', getenv('OPENWEATHER_API_KEY') ?: 'YOUR_OPENWEATHERMAP_API_KEY');
+require_once __DIR__ . '/../config/api_config.php';
+define('WEATHER_API_KEY', defined('OPENWEATHER_API_KEY') ? OPENWEATHER_API_KEY : '');
 define('WEATHER_CITY', 'Pekan,MY');
 define('WEATHER_UNITS', 'metric');
 
