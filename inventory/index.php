@@ -2,11 +2,12 @@
 declare(strict_types=1);
 
 session_start();
-$csrfToken = ensureCsrfToken();
 
 require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/weather_helper.php';
 require_once __DIR__ . '/actions.php';
+
+$csrfToken = ensureCsrfToken();
 
 $conn = getDbConnection();
 $errors = [];
