@@ -1,12 +1,11 @@
 <?php
 require_once '../includes/db_connect.php';
-require_once '../includes/auth_check.php'; // Ensures user is logged in
+require_once '../includes/auth_check.php'; 
 
 $user_id = $_SESSION['user_id'];
 $success_msg = '';
 $error_msg = '';
 
-// Fetch current user details (Read)
 $stmt = $pdo->prepare("SELECT user_id, full_name, email, role, created_at FROM users WHERE user_id = ?");
 $stmt->execute([$user_id]);
 $user = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -17,18 +16,15 @@ if (!$user) {
     exit();
 }
 
-// Preserve form values on validation error
 $full_name = $user['full_name'];
 $email = $user['email'];
 
-// Handle Profile Update (Update)
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_profile'])) {
     $full_name = trim($_POST['full_name'] ?? '');
     $email = trim($_POST['email'] ?? '');
     $new_password = $_POST['new_password'] ?? '';
     $confirm_password = $_POST['confirm_password'] ?? '';
 
-    // Server-side validation
     if (empty($full_name) || empty($email)) {
         $error_msg = "Full name and email address are required.";
     } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
@@ -38,7 +34,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_profile'])) {
     } elseif ($new_password !== $confirm_password) {
         $error_msg = "New password and confirmation password do not match.";
     } else {
-        // Check if email is already taken by another user
+        
         $checkStmt = $pdo->prepare("SELECT user_id FROM users WHERE email = ? AND user_id != ?");
         $checkStmt->execute([$email, $user_id]);
 
@@ -54,7 +50,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_profile'])) {
                 $updateStmt->execute([$full_name, $email, $user_id]);
             }
 
-            // Update session display name
+            
             $_SESSION['full_name'] = $full_name;
             $user['full_name'] = $full_name;
             $user['email'] = $email;
@@ -63,9 +59,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_profile'])) {
     }
 }
 
-// Handle Account Self-Deletion (Delete)
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_account'])) {
-    // Prevent deleting the primary seeded admin account by accident
     if ($user['email'] === 'admin@sdgportal.org') {
         $error_msg = "The primary system administrator account cannot be deleted.";
     } else {
@@ -106,7 +101,6 @@ include '../includes/header.php';
             </div>
         <?php endif; ?>
 
-        <!-- Update Profile Card -->
         <div class="card shadow-sm mb-4">
             <div class="card-header bg-white fw-bold text-success">
                 Update Profile Details
@@ -155,7 +149,6 @@ include '../includes/header.php';
             </div>
         </div>
 
-        <!-- Delete Account Card -->
         <div class="card border-danger shadow-sm">
             <div class="card-header bg-danger text-white fw-bold">
                 Danger Zone: Delete Account
@@ -175,7 +168,6 @@ include '../includes/header.php';
     </div>
 </div>
 
-<!-- Client-Side JavaScript Validation -->
 <script>
 document.getElementById('profileForm').addEventListener('submit', function (e) {
     const form = this;
