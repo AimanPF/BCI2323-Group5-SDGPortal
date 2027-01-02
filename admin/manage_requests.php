@@ -11,7 +11,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     if ($reqId > 0 && in_array($newStatus, ['Pending', 'Approved', 'Collected', 'Rejected'], true)) {
         try {
             $pdo->beginTransaction();
-            $lockStmt = $pdo->prepare("SELECT r.*, d.quantity AS stock FROM assistance_requests r JOIN donation_items d ON r.item_id = d.item_id WHERE r.request_id = ? FOR UPDATE");
+            $lockStmt = $pdo->prepare("SELECT r.*, d.quantity AS stock FROM assistance_requests r JOIN donation_items d ON r.item_id = d.id WHERE r.request_id = ? FOR UPDATE");
             $lockStmt->execute([$reqId]);
             $target = $lockStmt->fetch();
 
@@ -23,7 +23,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
                 }
                 $newStock = (int)$target['stock'] - (int)$target['quantity_requested'];
                 $itemStatus = ($newStock === 0) ? 'Reserved' : 'Available';
-                $deductStmt = $pdo->prepare("UPDATE donation_items SET quantity = ?, status = ? WHERE item_id = ?");
+                $deductStmt = $pdo->prepare("UPDATE donation_items SET quantity = ?, status = ? WHERE id = ?");
                 $deductStmt->execute([$newStock, $itemStatus, (int)$target['item_id']]);
             }
 
@@ -46,7 +46,7 @@ $statusFilter = $_GET['status'] ?? '';
 $urgencyFilter = $_GET['urgency'] ?? '';
 $sortOrder = ($_GET['sort'] ?? 'DESC') === 'ASC' ? 'ASC' : 'DESC';
 
-$sql = "SELECT r.*, u.full_name, u.phone, d.item_name, d.quantity AS current_stock, d.location FROM assistance_requests r JOIN users u ON r.user_id = u.user_id JOIN donation_items d ON r.item_id = d.item_id WHERE 1=1";
+$sql = "SELECT r.*, u.full_name, u.phone, d.item_name, d.quantity AS current_stock, d.location FROM assistance_requests r JOIN users u ON r.user_id = u.user_id JOIN donation_items d ON r.item_id = d.id WHERE 1=1";
 $params = [];
 if ($search !== '') {
     $sql .= " AND (u.full_name LIKE ? OR d.item_name LIKE ? OR d.location LIKE ?)";

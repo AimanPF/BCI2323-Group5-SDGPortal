@@ -3,6 +3,9 @@ declare(strict_types=1);
 
 session_start();
 
+require_once __DIR__ . '/../includes/auth_check.php';
+$isLoggedIn = isset($_SESSION['user_id']);
+$isAdmin = $isLoggedIn && (($_SESSION['role'] ?? '') === 'admin');
 require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/weather_helper.php';
 require_once __DIR__ . '/actions.php';
@@ -32,9 +35,13 @@ $formData = [
     'notes'           => '',
 ];
 
-handleDonationActions($conn, $formData, $errors);
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$isAdmin) {
+    $errors[] = 'Access denied. Only administrators can add, edit, or delete inventory items.';
+} else {
+    handleDonationActions($conn, $formData, $errors);
+}
 
-if ($errors === [] && isset($_GET['edit'])) {
+if ($isAdmin && $errors === [] && isset($_GET['edit'])) {
     $editId = filter_input(INPUT_GET, 'edit', FILTER_VALIDATE_INT);
     if ($editId && $editId > 0) {
         $existing = findDonationItemById($conn, $editId);
@@ -119,6 +126,7 @@ $weather = fetchWeatherAdvisory(WEATHER_CITY, WEATHER_API_KEY, WEATHER_UNITS);
         </div>
     <?php endif; ?>
 
+    <?php if ($isAdmin): ?>
     <div class="card">
         <h2><?= $formData['id'] !== '' ? 'Update Item #' . e($formData['id']) : 'Add New Donation Item' ?></h2>
         <form id="itemForm" method="post" action="" novalidate>
@@ -191,6 +199,7 @@ $weather = fetchWeatherAdvisory(WEATHER_CITY, WEATHER_API_KEY, WEATHER_UNITS);
             </div>
         </form>
     </div>
+    <?php endif; ?>
 
     <div class="card">
         <h2>Donation Catalog</h2>
@@ -235,7 +244,9 @@ $weather = fetchWeatherAdvisory(WEATHER_CITY, WEATHER_API_KEY, WEATHER_UNITS);
                     <th>Quantity</th>
                     <th>Status</th>
                     <th>Donor / Location</th>
-                    <th>Actions</th>
+                    <?php if ($isAdmin): ?>
+                        <th>Actions</th>
+                    <?php endif; ?>
                 </tr>
                 </thead>
                 <tbody>
@@ -255,6 +266,7 @@ $weather = fetchWeatherAdvisory(WEATHER_CITY, WEATHER_API_KEY, WEATHER_UNITS);
                             <?= e($item['donor_name'] ?? '-') ?><br>
                             <small><?= e($item['pickup_location'] ?? '-') ?></small>
                         </td>
+                        <?php if ($isAdmin): ?>
                         <td>
                             <a href="?edit=<?= (int) $item['id'] ?>" class="btn btn-secondary">Edit</a>
                             <form method="post" action="" class="inline-form" data-confirm-delete="true">
@@ -264,6 +276,7 @@ $weather = fetchWeatherAdvisory(WEATHER_CITY, WEATHER_API_KEY, WEATHER_UNITS);
                                 <button type="submit" class="btn btn-danger">Delete</button>
                             </form>
                         </td>
+                        <?php endif; ?>
                     </tr>
                 <?php endforeach; ?>
                 </tbody>
@@ -272,6 +285,7 @@ $weather = fetchWeatherAdvisory(WEATHER_CITY, WEATHER_API_KEY, WEATHER_UNITS);
     </div>
 </div>
 
+<?php if ($isAdmin): ?>
 <script>
 function toggleCustomLocation() {
     const select = document.getElementById('pickup_option');
@@ -297,6 +311,7 @@ document.getElementById('custom_pickup_input').addEventListener('input', functio
     finalInput.value = val ? 'Pickup: ' + val : '';
 });
 </script>
+<?php endif; ?>
 <script src="assets/validation.js"></script>
 </body>
 </html>

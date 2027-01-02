@@ -8,7 +8,7 @@ $errors = [];
 $old = ['item_id' => '', 'quantity_requested' => '1', 'urgency' => 'Medium', 'notes' => ''];
 
 try {
-    $itemStmt = $pdo->prepare("SELECT item_id, item_name, category, quantity, location FROM donation_items WHERE status = 'Available' AND quantity > 0 ORDER BY item_name ASC");
+    $itemStmt = $pdo->prepare("SELECT id AS item_id, item_name, category, quantity, location FROM donation_items WHERE status = 'Available' AND quantity > 0 ORDER BY item_name ASC");
     $itemStmt->execute();
     $availableItems = $itemStmt->fetchAll();
 } catch (PDOException $e) {
@@ -37,7 +37,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if (empty($errors)) {
         try {
-            $stockStmt = $pdo->prepare("SELECT item_name, quantity, status FROM donation_items WHERE item_id = ?");
+            $stockStmt = $pdo->prepare("SELECT item_name, quantity, status FROM donation_items WHERE id = ?");
             $stockStmt->execute([(int)$old['item_id']]);
             $item = $stockStmt->fetch();
 

@@ -6,7 +6,7 @@ requireLogin();
 $userId = (int)$_SESSION['user_id'];
 $requestId = isset($_GET['id']) && ctype_digit($_GET['id']) ? (int)$_GET['id'] : 0;
 
-$stmt = $pdo->prepare("SELECT r.*, d.item_name, d.quantity AS available_stock FROM assistance_requests r JOIN donation_items d ON r.item_id = d.item_id WHERE r.request_id = ? AND r.user_id = ?");
+$stmt = $pdo->prepare("SELECT r.*, d.item_name, d.quantity AS available_stock FROM assistance_requests r JOIN donation_items d ON r.item_id = d.id WHERE r.request_id = ? AND r.user_id = ?");
 $stmt->execute([$requestId, $userId]);
 $req = $stmt->fetch();
 

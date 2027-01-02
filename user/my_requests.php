@@ -13,7 +13,7 @@ $requests = [];
 $dbError = '';
 
 try {
-    $sql = "SELECT r.*, d.item_name, d.category, d.location FROM assistance_requests r JOIN donation_items d ON r.item_id = d.item_id WHERE r.user_id = ?";
+    $sql = "SELECT r.*, d.item_name, d.category, d.location FROM assistance_requests r JOIN donation_items d ON r.item_id = d.id WHERE r.user_id = ?";
     $params = [$userId];
     if ($search !== '') {
         $sql .= " AND (d.item_name LIKE ? OR d.location LIKE ? OR r.notes LIKE ?)";
