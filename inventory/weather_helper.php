@@ -4,7 +4,7 @@ declare(strict_types=1);
 function fetchWeatherAdvisory(string $city, string $apiKey, string $units = 'metric'): array
 {
     $cacheFile = sys_get_temp_dir() . '/weather_' . md5($city . '_' . $units) . '.json';
-    $cacheTtl = 600; // 10 minutes
+    $cacheTtl = 600;
 
     if ($apiKey === '' || $apiKey === 'YOUR_OPENWEATHERMAP_API_KEY') {
         return [

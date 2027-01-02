@@ -15,7 +15,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     if (strlen($password) < 6) $errors[] = "Password must be at least 6 characters.";
     if ($password !== $confirm_password) $errors[] = "Passwords do not match.";
 
-    // Check duplicate email using prepared statement
     if (empty($errors)) {
         $stmt = $pdo->prepare("SELECT user_id FROM users WHERE email = ?");
         $stmt->execute([$email]);

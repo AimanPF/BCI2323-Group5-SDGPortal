@@ -36,13 +36,11 @@ function handleDonationActions(mysqli $conn, array &$formData, array &$errors): 
     if ($action === 'save') {
         $formData = sanitizeItemInput($_POST);
 
-        // Preserve donation_type (defaults to Physical if invalid)
         $donationType = (($_POST['donation_type'] ?? 'Physical') === 'Payment') ? 'Payment' : 'Physical';
         $formData['donation_type'] = $donationType;
 
         $errors = validateItemInput($formData);
 
-        // Handle optional proof upload (JPG, PNG, PDF, max 2MB)
         $proofPath = null;
         if (!empty($_FILES['proof_file']['name']) && $_FILES['proof_file']['error'] === UPLOAD_ERR_OK) {
             $allowedExt = ['jpg', 'jpeg', 'png', 'pdf'];
@@ -65,7 +63,7 @@ function handleDonationActions(mysqli $conn, array &$formData, array &$errors): 
         $formData['proof_file'] = $proofPath;
 
         if ($errors !== []) {
-            return; // Keep valid user inputs in $formData
+            return;
         }
 
         $editId = $formData['id'] !== '' ? (int) $formData['id'] : 0;

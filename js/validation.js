@@ -1,4 +1,3 @@
-// Client-Side Validation Helper - Group 5
 document.addEventListener("DOMContentLoaded", function () {
     const regForm = document.getElementById("registerForm");
     if (regForm) {

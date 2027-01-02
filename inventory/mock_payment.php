@@ -22,7 +22,6 @@ if (!$item) {
 
 $paid = false;
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['confirm_mock_payment'])) {
-    // Mark as Verified since payment was completed via the mock FPX gateway
     $upd = $conn->prepare("UPDATE donation_items SET verification_status = 'Verified' WHERE id = ?");
     $upd->bind_param('i', $itemId);
     $upd->execute();

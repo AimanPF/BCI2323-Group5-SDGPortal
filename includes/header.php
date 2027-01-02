@@ -9,9 +9,7 @@ if (session_status() === PHP_SESSION_NONE) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Group 5 - Community Aid & Food Bank Portal | SDG 2</title>
-    <!-- Bootstrap 5 CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <!-- External Custom Stylesheet (Required by Assessment) -->
     <link rel="stylesheet" href="/Group5/css/style.css">
 </head>
 <body class="d-flex flex-column min-vh-100">

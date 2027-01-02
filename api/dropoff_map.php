@@ -1,7 +1,6 @@
 <?php
 include '../includes/header.php';
 
-// Community Drop-Off & Distribution Hubs (Pekan & Kuantan, Pahang)
 $locations = [
     [
         "name" => "UMPSA Pekan Campus Food Pantry",
@@ -30,7 +29,6 @@ $locations = [
 ];
 ?>
 
-<!-- Leaflet CSS (OpenStreetMap External API) -->
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
 
 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -41,20 +39,17 @@ $locations = [
     <span class="badge bg-success">External API #1: Leaflet / OpenStreetMap</span>
 </div>
 
-<!-- API Error Handling Alert (Hidden unless API fails to load) -->
 <div id="mapErrorAlert" class="alert alert-danger d-none" role="alert">
     <strong>Map API Unavailable:</strong> Unable to load interactive map tiles from OpenStreetMap. Please check your internet connection or use the address directory below.
 </div>
 
 <div class="row g-4">
-    <!-- Interactive Map Container -->
     <div class="col-lg-8">
         <div class="card p-2">
             <div id="dropoffMap" style="height: 430px; width: 100%; border-radius: 8px; background-color: #e9ecef;"></div>
         </div>
     </div>
 
-    <!-- Interactive Location Cards -->
     <div class="col-lg-4">
         <div class="card p-3 h-100">
             <h5 class="fw-bold text-success mb-3">Drop-Off Hubs (Click to Zoom)</h5>
@@ -71,7 +66,6 @@ $locations = [
     </div>
 </div>
 
-<!-- Leaflet JS -->
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 
 <script>
@@ -82,14 +76,12 @@ let markers = [];
 document.addEventListener("DOMContentLoaded", function () {
     const errorBox = document.getElementById("mapErrorAlert");
 
-    // Verify Leaflet API loaded properly
     if (typeof L === "undefined") {
         errorBox.classList.remove("d-none");
         return;
     }
 
     try {
-        // Center map between Pekan and Kuantan
         map = L.map("dropoffMap").setView([3.6500, 103.3800], 10);
 
         const tileLayer = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
@@ -97,14 +89,12 @@ document.addEventListener("DOMContentLoaded", function () {
             attribution: '&copy; OpenStreetMap contributors'
         });
 
-        // Handle tile loading failures gracefully
         tileLayer.on("tileerror", function () {
             errorBox.classList.remove("d-none");
         });
 
         tileLayer.addTo(map);
 
-        // Plot markers from PHP location array
         locations.forEach((loc) => {
             const marker = L.marker([loc.lat, loc.lng]).addTo(map);
             marker.bindPopup(`
