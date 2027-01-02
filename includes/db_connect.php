@@ -1,5 +1,4 @@
 <?php
-// Database Configuration - Group 5
 $host = "localhost";
 $dbname = "bci2323_group5_sdg";
 $username = "root";
