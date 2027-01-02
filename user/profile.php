@@ -6,7 +6,7 @@ $user_id = $_SESSION['user_id'];
 $success_msg = '';
 $error_msg = '';
 
-$stmt = $pdo->prepare("SELECT user_id, full_name, email, role, created_at FROM users WHERE user_id = ?");
+$stmt = $pdo->prepare("SELECT user_id, full_name, email, phone, role, created_at FROM users WHERE user_id = ?");
 $stmt->execute([$user_id]);
 $user = $stmt->fetch(PDO::FETCH_ASSOC);
 
@@ -18,10 +18,12 @@ if (!$user) {
 
 $full_name = $user['full_name'];
 $email = $user['email'];
+$phone = $user['phone'] ?? '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_profile'])) {
     $full_name = trim($_POST['full_name'] ?? '');
     $email = trim($_POST['email'] ?? '');
+    $phone = trim($_POST['phone'] ?? '');
     $new_password = $_POST['new_password'] ?? '';
     $confirm_password = $_POST['confirm_password'] ?? '';
 
@@ -29,36 +31,38 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_profile'])) {
         $error_msg = "Full name and email address are required.";
     } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
         $error_msg = "Please enter a valid email address.";
+    } elseif (!empty($phone) && !preg_match('/^[0-9+\-\s]{7,20}$/', $phone)) {
+        $error_msg = "Please enter a valid phone number (7–20 digits).";
     } elseif (!empty($new_password) && strlen($new_password) < 6) {
         $error_msg = "New password must be at least 6 characters long.";
     } elseif ($new_password !== $confirm_password) {
         $error_msg = "New password and confirmation password do not match.";
     } else {
-        
         $checkStmt = $pdo->prepare("SELECT user_id FROM users WHERE email = ? AND user_id != ?");
         $checkStmt->execute([$email, $user_id]);
 
         if ($checkStmt->fetch()) {
             $error_msg = "That email address is already registered to another account.";
         } else {
+            $phone_val = ($phone !== '') ? $phone : null;
+
             if (!empty($new_password)) {
                 $hashed = password_hash($new_password, PASSWORD_DEFAULT);
-                $updateStmt = $pdo->prepare("UPDATE users SET full_name = ?, email = ?, password_hash = ? WHERE user_id = ?");
-                $updateStmt->execute([$full_name, $email, $hashed, $user_id]);
+                $updateStmt = $pdo->prepare("UPDATE users SET full_name = ?, email = ?, phone = ?, password = ? WHERE user_id = ?");
+                $updateStmt->execute([$full_name, $email, $phone_val, $hashed, $user_id]);
             } else {
-                $updateStmt = $pdo->prepare("UPDATE users SET full_name = ?, email = ? WHERE user_id = ?");
-                $updateStmt->execute([$full_name, $email, $user_id]);
+                $updateStmt = $pdo->prepare("UPDATE users SET full_name = ?, email = ?, phone = ? WHERE user_id = ?");
+                $updateStmt->execute([$full_name, $email, $phone_val, $user_id]);
             }
 
-            
             $_SESSION['full_name'] = $full_name;
             $user['full_name'] = $full_name;
             $user['email'] = $email;
+            $user['phone'] = $phone_val;
             $success_msg = "Your profile has been updated successfully!";
         }
     }
 }
-
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_account'])) {
     if ($user['email'] === 'admin@sdgportal.org') {
@@ -119,6 +123,14 @@ include '../includes/header.php';
                         <input type="email" class="form-control" id="email" name="email"
                                value="<?php echo htmlspecialchars($email); ?>" required>
                         <div class="invalid-feedback">Please enter a valid email address.</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="phone" class="form-label fw-semibold">Phone Number</label>
+                        <input type="tel" class="form-control" id="phone" name="phone"
+                               value="<?php echo htmlspecialchars($phone); ?>"
+                               pattern="[0-9+\-\s]{7,20}" placeholder="e.g. 012-3456789">
+                        <div class="invalid-feedback">Please enter a valid phone number (7–20 digits).</div>
                     </div>
 
                     <div class="mb-3">
