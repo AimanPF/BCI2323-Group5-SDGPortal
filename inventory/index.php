@@ -14,6 +14,12 @@ $errors = [];
 $flashSuccess = $_SESSION['flash_success'] ?? null;
 unset($_SESSION['flash_success']);
 
+$dropoffHubs = [
+    'UMPSA Pekan Campus Food Pantry',
+    'Bandar Pekan Community Aid Center',
+    'Kuantan Urban Food Bank Hub',
+];
+
 $formData = [
     'id'              => '',
     'item_name'       => '',
@@ -22,7 +28,7 @@ $formData = [
     'unit'            => 'unit',
     'status'          => 'Available',
     'donor_name'      => '',
-    'pickup_location' => '',
+    'pickup_location' => $dropoffHubs[0],
     'notes'           => '',
 ];
 
@@ -48,6 +54,11 @@ if ($errors === [] && isset($_GET['edit'])) {
     }
 }
 
+$currentLoc = $formData['pickup_location'];
+$isHub = in_array($currentLoc, $dropoffHubs, true);
+$isCustomLoc = ($currentLoc !== '' && !$isHub);
+$customText = $isCustomLoc ? preg_replace('/^Pickup:\s*/i', '', $currentLoc) : '';
+
 $filters = sanitizeFilterInput($_GET);
 $items = searchDonationItems($conn, $filters);
 $weather = fetchWeatherAdvisory(WEATHER_CITY, WEATHER_API_KEY, WEATHER_UNITS);
@@ -61,6 +72,8 @@ $weather = fetchWeatherAdvisory(WEATHER_CITY, WEATHER_API_KEY, WEATHER_UNITS);
     <style>
         body { font-family: Arial, sans-serif; margin: 24px; background: #f6f8fa; color: #1f2328; }
         .container { max-width: 1120px; margin: 0 auto; }
+        .header-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+        .header-bar h1 { margin: 0; }
         .card { background: #fff; border: 1px solid #d0d7de; border-radius: 8px; padding: 18px; margin-bottom: 18px; }
         .alert { padding: 12px 16px; border-radius: 6px; margin-bottom: 14px; }
         .alert-ok { background: #dafbe1; border: 1px solid #2da44e; }
@@ -76,12 +89,16 @@ $weather = fetchWeatherAdvisory(WEATHER_CITY, WEATHER_API_KEY, WEATHER_UNITS);
         .btn-primary { background: #0969da; color: #fff; }
         .btn-danger { background: #cf222e; color: #fff; }
         .btn-secondary { background: #e6edf3; color: #1f2328; }
+        .btn-outline { background: #fff; color: #1f2328; border: 1px solid #8c959f; }
         .inline-form { display: inline; }
     </style>
 </head>
 <body>
 <div class="container">
-    <h1>Donation Inventory &amp; Listings Module (HLI 2)</h1>
+    <div class="header-bar">
+        <h1>Donation Inventory &amp; Listings Module (HLI 2)</h1>
+        <a href="/Group5/index.php" class="btn btn-outline">&larr; Back to Main Page</a>
+    </div>
 
     <div class="alert alert-<?= e($weather['level']) ?>">
         <strong>Weather &amp; Outdoor Logistics Status:</strong> <?= e($weather['message']) ?>
@@ -143,8 +160,23 @@ $weather = fetchWeatherAdvisory(WEATHER_CITY, WEATHER_API_KEY, WEATHER_UNITS);
                     <input type="text" id="donor_name" name="donor_name" maxlength="120" value="<?= e($formData['donor_name']) ?>">
                 </div>
                 <div>
-                    <label for="pickup_location">Pickup Location</label>
-                    <input type="text" id="pickup_location" name="pickup_location" maxlength="150" value="<?= e($formData['pickup_location']) ?>">
+                    <label for="pickup_option">Drop-Off / Pickup Location</label>
+                    <select id="pickup_option" onchange="toggleCustomLocation()">
+                        <?php foreach ($dropoffHubs as $hub): ?>
+                            <option value="<?= e($hub) ?>" <?= $currentLoc === $hub ? 'selected' : '' ?>>
+                                <?= e($hub) ?> (Drop-Off)
+                            </option>
+                        <?php endforeach; ?>
+                        <option value="CUSTOM" <?= $isCustomLoc ? 'selected' : '' ?>>
+                            Request Pickup (Enter My Location)
+                        </option>
+                    </select>
+                    <div id="custom_location_box" style="margin-top: 6px; <?= $isCustomLoc ? '' : 'display: none;' ?>">
+                        <input type="text" id="custom_pickup_input" maxlength="140"
+                               placeholder="Enter your pickup address / location..."
+                               value="<?= e($customText) ?>">
+                    </div>
+                    <input type="hidden" name="pickup_location" id="pickup_location_final" value="<?= e($isHub || $isCustomLoc ? $currentLoc : $dropoffHubs[0]) ?>">
                 </div>
             </div>
             <div style="margin-top: 12px;">
@@ -240,6 +272,31 @@ $weather = fetchWeatherAdvisory(WEATHER_CITY, WEATHER_API_KEY, WEATHER_UNITS);
     </div>
 </div>
 
+<script>
+function toggleCustomLocation() {
+    const select = document.getElementById('pickup_option');
+    const customBox = document.getElementById('custom_location_box');
+    const customInput = document.getElementById('custom_pickup_input');
+    const finalInput = document.getElementById('pickup_location_final');
+
+    if (select.value === 'CUSTOM') {
+        customBox.style.display = 'block';
+        customInput.focus();
+        const val = customInput.value.trim();
+        finalInput.value = val ? 'Pickup: ' + val : '';
+    } else {
+        customBox.style.display = 'none';
+        customInput.value = '';
+        finalInput.value = select.value;
+    }
+}
+
+document.getElementById('custom_pickup_input').addEventListener('input', function () {
+    const finalInput = document.getElementById('pickup_location_final');
+    const val = this.value.trim();
+    finalInput.value = val ? 'Pickup: ' + val : '';
+});
+</script>
 <script src="assets/validation.js"></script>
 </body>
 </html>
