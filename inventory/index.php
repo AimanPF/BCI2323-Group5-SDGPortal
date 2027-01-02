@@ -30,15 +30,23 @@ $formData = [
     'quantity'        => '1',
     'unit'            => 'unit',
     'status'          => 'Available',
+    'donation_type'   => 'Physical',
     'donor_name'      => '',
     'pickup_location' => $dropoffHubs[0],
     'notes'           => '',
 ];
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$isAdmin) {
-    $errors[] = 'Access denied. Only administrators can add, edit, or delete inventory items.';
-} else {
-    handleDonationActions($conn, $formData, $errors);
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $postAction = $_POST['action'] ?? '';
+    $isEditSave = ($postAction === 'save' && !empty($_POST['id']));
+
+    if (!$isLoggedIn) {
+        $errors[] = 'Please log in to submit a donation.';
+    } elseif (($postAction === 'delete' || $isEditSave) && !$isAdmin) {
+        $errors[] = 'Access denied. Only administrators can edit or delete inventory items.';
+    } else {
+        handleDonationActions($conn, $formData, $errors);
+    }
 }
 
 if ($isAdmin && $errors === [] && isset($_GET['edit'])) {
@@ -53,6 +61,7 @@ if ($isAdmin && $errors === [] && isset($_GET['edit'])) {
                 'quantity'        => (string) $existing['quantity'],
                 'unit'            => (string) $existing['unit'],
                 'status'          => (string) $existing['status'],
+                'donation_type'   => (string) ($existing['donation_type'] ?? 'Physical'),
                 'donor_name'      => (string) ($existing['donor_name'] ?? ''),
                 'pickup_location' => (string) ($existing['pickup_location'] ?? ''),
                 'notes'           => (string) ($existing['notes'] ?? ''),
@@ -98,6 +107,12 @@ $weather = fetchWeatherAdvisory(WEATHER_CITY, WEATHER_API_KEY, WEATHER_UNITS);
         .btn-secondary { background: #e6edf3; color: #1f2328; }
         .btn-outline { background: #fff; color: #1f2328; border: 1px solid #8c959f; }
         .inline-form { display: inline; }
+        .badge { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: 600; }
+        .badge-physical { background: #e6edf3; color: #1f2328; }
+        .badge-payment { background: #ddf4ff; color: #0969da; }
+        .badge-pending { background: #fff8c5; color: #735c0f; }
+        .badge-verified { background: #dafbe1; color: #1a7f37; }
+        .badge-rejected { background: #ffebe9; color: #cf222e; }
     </style>
 </head>
 <body>
@@ -126,10 +141,10 @@ $weather = fetchWeatherAdvisory(WEATHER_CITY, WEATHER_API_KEY, WEATHER_UNITS);
         </div>
     <?php endif; ?>
 
-    <?php if ($isAdmin): ?>
+    <?php if ($isLoggedIn): ?>
     <div class="card">
         <h2><?= $formData['id'] !== '' ? 'Update Item #' . e($formData['id']) : 'Add New Donation Item' ?></h2>
-        <form id="itemForm" method="post" action="" novalidate>
+        <form id="itemForm" method="post" action="" enctype="multipart/form-data" novalidate>
             <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
             <input type="hidden" name="action" value="save">
             <input type="hidden" name="id" value="<?= e($formData['id']) ?>">
@@ -164,6 +179,13 @@ $weather = fetchWeatherAdvisory(WEATHER_CITY, WEATHER_API_KEY, WEATHER_UNITS);
                     </select>
                 </div>
                 <div>
+                    <label for="donation_type">Donation Method *</label>
+                    <select id="donation_type" name="donation_type" required onchange="togglePaymentBox()">
+                        <option value="Physical" <?= $formData['donation_type'] === 'Physical' ? 'selected' : '' ?>>Physical Item (Drop-Off / Pickup)</option>
+                        <option value="Payment" <?= $formData['donation_type'] === 'Payment' ? 'selected' : '' ?>>Payment / Sponsored Purchase (Staff Buys)</option>
+                    </select>
+                </div>
+                <div>
                     <label for="donor_name">Donor Name</label>
                     <input type="text" id="donor_name" name="donor_name" maxlength="120" value="<?= e($formData['donor_name']) ?>">
                 </div>
@@ -186,18 +208,47 @@ $weather = fetchWeatherAdvisory(WEATHER_CITY, WEATHER_API_KEY, WEATHER_UNITS);
                     </div>
                     <input type="hidden" name="pickup_location" id="pickup_location_final" value="<?= e($isHub || $isCustomLoc ? $currentLoc : $dropoffHubs[0]) ?>">
                 </div>
+                <div>
+                    <label for="proof_file">Proof of Receipt / Payment (JPG, PNG, PDF)</label>
+                    <input type="file" id="proof_file" name="proof_file" accept=".jpg,.jpeg,.png,.pdf">
+                </div>
             </div>
+
+            <div id="payment_info_box" style="display: <?= $formData['donation_type'] === 'Payment' ? 'block' : 'none' ?>; background: #f0f9ff; border: 1px solid #0969da; border-radius: 6px; padding: 14px; margin-top: 12px;">
+                <strong>Payment Details (Sponsored Purchase — Demo Mode)</strong>
+                <p style="margin: 6px 0; font-size: 13px;">
+                    Transfer via DuitNow QR or Online Banking (or proceed to the simulated Mock FPX page on submit) and upload your receipt/payment slip above so staff can verify and purchase the item.
+                </p>
+                <div style="display: flex; gap: 16px; align-items: center; flex-wrap: wrap;">
+                    <img src="/Group5/assets/duitnow_qr.png" alt="DuitNow QR Code"
+                         style="width: 140px; height: 140px; object-fit: contain; border: 1px solid #d0d7de; border-radius: 6px; background: #fff; padding: 4px;">
+                    <div style="font-size: 14px;">
+                        <div><strong>Bank:</strong> Maybank (Demo Account)</div>
+                        <div><strong>Account Name:</strong> SDG 2 AidPortal Group 5</div>
+                        <div><strong>Account No:</strong> 1234 5678 9012</div>
+                        <div style="color: #57606a; font-size: 12px; margin-top: 4px;">
+                            *Reference: Item Name + Your Name
+                        </div>
+                    </div>
+                </div>
+            </div>
+
             <div style="margin-top: 12px;">
                 <label for="notes">Notes</label>
                 <textarea id="notes" name="notes" rows="2"><?= e($formData['notes']) ?></textarea>
             </div>
             <div style="margin-top: 12px;">
-                <button type="submit" class="btn btn-primary"><?= $formData['id'] !== '' ? 'Save Changes' : 'Add Item' ?></button>
+                <button type="submit" class="btn btn-primary"><?= $formData['id'] !== '' ? 'Save Changes' : 'Submit Donation' ?></button>
                 <?php if ($formData['id'] !== ''): ?>
                     <a href="index.php" class="btn btn-secondary">Cancel Edit</a>
                 <?php endif; ?>
             </div>
         </form>
+    </div>
+    <?php else: ?>
+    <div class="alert alert-warning">
+        Want to donate an item or sponsor a purchase?
+        <a href="/Group5/login.php" style="font-weight: 600;">Log in here</a> to submit a donation with proof.
     </div>
     <?php endif; ?>
 
@@ -242,7 +293,7 @@ $weather = fetchWeatherAdvisory(WEATHER_CITY, WEATHER_API_KEY, WEATHER_UNITS);
                     <th>Item Name</th>
                     <th>Category</th>
                     <th>Quantity</th>
-                    <th>Status</th>
+                    <th>Status / Verification</th>
                     <th>Donor / Location</th>
                     <?php if ($isAdmin): ?>
                         <th>Actions</th>
@@ -250,18 +301,29 @@ $weather = fetchWeatherAdvisory(WEATHER_CITY, WEATHER_API_KEY, WEATHER_UNITS);
                 </tr>
                 </thead>
                 <tbody>
-                <?php foreach ($items as $item): ?>
+                <?php foreach ($items as $item):
+                    $dType = $item['donation_type'] ?? 'Physical';
+                    $vStatus = $item['verification_status'] ?? 'Pending';
+                    $vClass = strtolower($vStatus);
+                ?>
                     <tr>
                         <td><?= (int) $item['id'] ?></td>
                         <td>
                             <strong><?= e($item['item_name']) ?></strong>
+                            <span class="badge <?= $dType === 'Payment' ? 'badge-payment' : 'badge-physical' ?>"><?= e($dType) ?></span>
                             <?php if (!empty($item['notes'])): ?>
                                 <div style="font-size:12px; color:#57606a;"><?= e($item['notes']) ?></div>
                             <?php endif; ?>
                         </td>
                         <td><?= e($item['category']) ?></td>
                         <td><?= (int) $item['quantity'] ?> <?= e($item['unit']) ?></td>
-                        <td><?= e($item['status']) ?></td>
+                        <td>
+                            <?= e($item['status']) ?><br>
+                            <span class="badge badge-<?= e($vClass) ?>"><?= e($vStatus) ?></span>
+                            <?php if ($isAdmin && !empty($item['proof_file'])): ?>
+                                <div><a href="/Group5/<?= e($item['proof_file']) ?>" target="_blank" style="font-size:12px;">View Proof</a></div>
+                            <?php endif; ?>
+                        </td>
                         <td>
                             <?= e($item['donor_name'] ?? '-') ?><br>
                             <small><?= e($item['pickup_location'] ?? '-') ?></small>
@@ -285,7 +347,7 @@ $weather = fetchWeatherAdvisory(WEATHER_CITY, WEATHER_API_KEY, WEATHER_UNITS);
     </div>
 </div>
 
-<?php if ($isAdmin): ?>
+<?php if ($isLoggedIn): ?>
 <script>
 function toggleCustomLocation() {
     const select = document.getElementById('pickup_option');
@@ -303,6 +365,12 @@ function toggleCustomLocation() {
         customInput.value = '';
         finalInput.value = select.value;
     }
+}
+
+function togglePaymentBox() {
+    const payBox = document.getElementById('payment_info_box');
+    const select = document.getElementById('donation_type');
+    payBox.style.display = (select.value === 'Payment') ? 'block' : 'none';
 }
 
 document.getElementById('custom_pickup_input').addEventListener('input', function () {

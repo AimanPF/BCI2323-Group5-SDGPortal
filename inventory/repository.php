@@ -65,19 +65,25 @@ function createDonationItem(mysqli $conn, array $data): int
     $donor = $data['donor_name'] !== '' ? $data['donor_name'] : null;
     $location = $data['pickup_location'] !== '' ? $data['pickup_location'] : null;
     $notes = $data['notes'] !== '' ? $data['notes'] : null;
+    $donationType = ($data['donation_type'] ?? 'Physical') === 'Payment' ? 'Payment' : 'Physical';
+    $proofFile = $data['proof_file'] ?? null;
+    $verificationStatus = $data['verification_status'] ?? 'Pending';
 
     $stmt = $conn->prepare(
         'INSERT INTO donation_items
-         (item_name, category, quantity, unit, status, donor_name, pickup_location, notes)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+         (item_name, category, quantity, unit, status, donation_type, proof_file, verification_status, donor_name, pickup_location, notes)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
     );
     $stmt->bind_param(
-        'ssisssss',
+        'ssissssssss',
         $data['item_name'],
         $data['category'],
         $qty,
         $data['unit'],
         $data['status'],
+        $donationType,
+        $proofFile,
+        $verificationStatus,
         $donor,
         $location,
         $notes
@@ -95,25 +101,52 @@ function updateDonationItem(mysqli $conn, int $id, array $data): bool
     $donor = $data['donor_name'] !== '' ? $data['donor_name'] : null;
     $location = $data['pickup_location'] !== '' ? $data['pickup_location'] : null;
     $notes = $data['notes'] !== '' ? $data['notes'] : null;
+    $donationType = ($data['donation_type'] ?? 'Physical') === 'Payment' ? 'Payment' : 'Physical';
+    $proofFile = $data['proof_file'] ?? null;
 
-    $stmt = $conn->prepare(
-        'UPDATE donation_items
-         SET item_name = ?, category = ?, quantity = ?, unit = ?, status = ?,
-             donor_name = ?, pickup_location = ?, notes = ?
-         WHERE id = ?'
-    );
-    $stmt->bind_param(
-        'ssisssssi',
-        $data['item_name'],
-        $data['category'],
-        $qty,
-        $data['unit'],
-        $data['status'],
-        $donor,
-        $location,
-        $notes,
-        $id
-    );
+    if ($proofFile !== null) {
+        $stmt = $conn->prepare(
+            'UPDATE donation_items
+             SET item_name = ?, category = ?, quantity = ?, unit = ?, status = ?,
+                 donation_type = ?, proof_file = ?, donor_name = ?, pickup_location = ?, notes = ?
+             WHERE id = ?'
+        );
+        $stmt->bind_param(
+            'ssisssssssi',
+            $data['item_name'],
+            $data['category'],
+            $qty,
+            $data['unit'],
+            $data['status'],
+            $donationType,
+            $proofFile,
+            $donor,
+            $location,
+            $notes,
+            $id
+        );
+    } else {
+        $stmt = $conn->prepare(
+            'UPDATE donation_items
+             SET item_name = ?, category = ?, quantity = ?, unit = ?, status = ?,
+                 donation_type = ?, donor_name = ?, pickup_location = ?, notes = ?
+             WHERE id = ?'
+        );
+        $stmt->bind_param(
+            'ssissssssi',
+            $data['item_name'],
+            $data['category'],
+            $qty,
+            $data['unit'],
+            $data['status'],
+            $donationType,
+            $donor,
+            $location,
+            $notes,
+            $id
+        );
+    }
+
     $stmt->execute();
     $affected = $stmt->affected_rows >= 0;
     $stmt->close();
