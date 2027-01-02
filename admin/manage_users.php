@@ -5,7 +5,6 @@ requireAdmin();
 
 $msg = "";
 
-// DELETE User (Admin)
 if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['delete_user_id'])) {
     $del_id = (int)$_POST['delete_user_id'];
     if ($del_id !== (int)$_SESSION['user_id']) {
@@ -15,7 +14,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['delete_user_id'])) {
     }
 }
 
-// SEARCH & FILTER Users
 $search = trim($_GET['search'] ?? '');
 $role_filter = $_GET['role'] ?? '';
 
